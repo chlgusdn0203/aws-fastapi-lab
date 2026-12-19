@@ -46,6 +46,8 @@ Nginx 접근·오류 로그, Uvicorn 요청 로그, MariaDB 로그는 `docker co
 
 AWS 비용과 성능은 미측정이다. 같은 리전·이미지·부하 조건으로 단일 EC2와 컨테이너 DB, 단일 EC2와 RDS, ALB와 EC2 2대 및 RDS를 비교할 예정이다.
 
+[서울 리전 온디맨드 견적과 실측 기록](docs/finops-comparison.md)을 관리한다.
+
 ## 7. 트러블슈팅
 
 - `/health`가 200이고 `/ready`가 503이면 `docker compose logs --tail=50 app db`로 DB 연결, 인증, 테이블 초기화를 확인한다.
@@ -107,3 +109,7 @@ docker compose -p awsfastapi down                   # 데이터 볼륨 보존
 Compose 실행 중에 `python3 tests/http_smoke.py healthy`를 실행하면 readiness와 저장·조회 결과를 검사한다. 이 검사는 실습 DB에 레코드 한 건을 쓴다. 실습 DB를 멈춘 상태에서는 `python3 tests/http_smoke.py db-down`으로 liveness 200과 readiness 503을 검사한다. 기본 주소가 다르면 `--base-url http://127.0.0.1:포트`를 지정한다.
 
 GitHub Actions의 `Compose CI`는 PR과 `main` 푸시에서 새 Compose 환경을 빌드하고 정상·DB 장애·복구를 검사한다. 기대한 응답과 다르면 작업이 실패하고 Compose 로그를 남긴다.
+
+### Terraform 기본 인프라
+
+`infra/`에 서울 리전의 단일 EC2 기반 구성이 있다. [AWS 인프라 실행 절차](docs/aws-infrastructure.md)에는 네트워크와 SSM 관리 경로, 원격 상태, 로컬 검증 및 승인 후 적용·제거 절차가 있다.

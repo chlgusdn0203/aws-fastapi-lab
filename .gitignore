@@ -9,6 +9,9 @@ __pycache__/
 *.tfvars
 *.tfvars.json
 *.tfplan
+backend.hcl
+crash.log
+crash.*.log
 *.pem
 *.key
 *.ppk

@@ -44,7 +44,15 @@ Ubuntu에서는 사용자가 `~/aws-fastapi-phase1`에 패치를 적용하고 Co
 
 GitHub Actions의 Ubuntu 24.04 러너에서 Compose 빌드, Nginx 경유 정상 요청, DB 중지와 readiness 검사, 복구를 실행하도록 구성했다. 잡의 저장소 권한은 읽기 전용이다.
 
-Windows의 Uvicorn과 임시 MariaDB 11.4.14에서 같은 HTTP 테스트로 정상·장애·복구를 확인했다. 정상 검사를 DB 중지 상태에서 실행하면 기대값 200과 실제 503의 차이를 보고하고 종료 코드 1을 반환했다. 장애 검사를 DB가 살아 있는 상태에서 실행해도 기대값 503과 실제 200의 차이로 종료 코드 1을 반환했다. 워크플로는 `actionlint 1.7.12`를 통과했다. GitHub 호스팅 러너의 첫 실행 결과는 사용자 푸시 후 확인한다.
+Windows의 Uvicorn과 임시 MariaDB 11.4.14에서 같은 HTTP 테스트로 정상·장애·복구를 확인했다. 정상 검사를 DB 중지 상태에서 실행하면 기대값 200과 실제 503의 차이를 보고하고 종료 코드 1을 반환했다. 장애 검사를 DB가 살아 있는 상태에서 실행해도 기대값 503과 실제 200의 차이로 종료 코드 1을 반환했다. 워크플로는 `actionlint 1.7.12`를 통과했다.
+
+GitHub Actions의 [첫 실행](https://github.com/chlgusdn0203/aws-fastapi-lab/actions/runs/50459216864)은 main 커밋 `a3e33ce`에서 성공했다. integration 잡은 47초가 걸렸다. 정상 상태에서 readiness 200·저장 201·조회 200, DB 중지 상태에서 liveness 200·readiness 503, 복구 후 readiness 200·저장 201·조회 200을 로그에서 확인했다. Compose 정리 단계도 성공했다.
+
+### Phase 3 검증 기록
+
+Windows에서 Terraform 1.17.3과 AWS provider 6.75.0으로 `terraform init -backend=false`, `fmt -check -recursive`, `validate`, `test`를 실행했다. 모의 계획 3개가 통과했다. 별도 임시 사본에서 22번 인바운드를 추가했을 때 보안 그룹 단언이 실패하는 것을 확인했다. Provider 잠금 파일에 Windows 및 Linux x86_64 해시를 확보했다.
+
+AWS 배포 전 [ADR 002](adr-002-aws-baseline.md), [실행 및 정리 절차](aws-infrastructure.md), [서울 리전 단가와 구성별 예상 비용](finops-comparison.md)을 문서화했다. AWS 계정 대상 실제 계획, 상태 버킷 연결, apply, SSM 접속 및 제거는 후속 검증이다.
 
 ### 주차 계획
 
@@ -63,8 +71,8 @@ AWS 승인 대기, 3회 반복 측정, 청구 반영 지연은 일정에 영향�
 | --- | --- | --- | --- |
 | 0 환경 분리 | 구현 완료 | 1~2시간 | Git·기존 파일 확인, Ubuntu 식별·포트·서비스 확인 후 격리 확정 |
 | 1 로컬 Compose | 검증 완료 | 3~5시간 | README로 새 환경 구동, DB 저장·조회, 중지 시 503·복구 시 200, 비밀값 제외와 DB 호스트 설정 확인 |
-| 2 테스트·CI | 구현 완료 | 4~6시간 | readiness·저장 테스트와 실패 감지 로컬 검증 완료. GitHub Actions 첫 실행 대기 |
-| 3 Terraform | 계획 | 6~10시간 | 상태·잠금·태그와 구성 전환 설계, 승인 후 plan/apply/접속/destroy 검증 |
+| 2 테스트·CI | 검증 완료 | 4~6시간 | readiness·저장 테스트와 로컬 실패 감지 검증, GitHub Actions 첫 실행 통과 |
+| 3 Terraform | 구현 완료 | 6~10시간 | 로컬 fmt·validate·모의 테스트 완료. AWS plan/승인/apply/SSM 접속/destroy 대기 |
 | 4 CI/CD | 계획 | 6~10시간 | SHA 이미지 배포 및 readiness, 실패 감지, 롤백 실증 |
 | 5 운영 | 계획 | 5~8시간 | 알림 수신, 백업 복원 및 데이터 일치, Budgets 설정 확인 |
 | 6 장애 대응 | 계획 | 4~7시간 | 최소 4개 사례의 로그·원인·복구 확인과 실측 복구 시간 |

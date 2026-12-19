@@ -1,0 +1,4 @@
+bucket              = "replace-with-approved-private-state-bucket"
+key                 = "aws-fastapi-lab/lab/a/terraform.tfstate"
+region              = "ap-northeast-2"
+allowed_account_ids = ["000000000000"]
