@@ -1,0 +1,57 @@
+name: Compose CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: awsfastapi-ci
+      APP_VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build and start the Compose stack
+        run: |
+          umask 077
+          app_password=$(openssl rand -hex 24)
+          root_password=$(openssl rand -hex 24)
+          sed -e "s/^DB_PASSWORD=$/DB_PASSWORD=$app_password/" \
+            -e "s/^DB_ROOT_PASSWORD=$/DB_ROOT_PASSWORD=$root_password/" .env.example > .env
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 120
+
+      - name: Verify readiness and database write/read through Nginx
+        run: python3 tests/http_smoke.py healthy
+
+      - name: Verify readiness fails when MariaDB stops
+        run: |
+          docker compose stop db
+          python3 tests/http_smoke.py db-down
+
+      - name: Verify recovery
+        run: |
+          docker compose up -d --wait --wait-timeout 120 db app
+          python3 tests/http_smoke.py healthy
+
+      - name: Collect logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=100
+
+      - name: Stop the CI stack
+        if: always()
+        run: |
+          if [ -f .env ]; then
+            docker compose down
+          fi
